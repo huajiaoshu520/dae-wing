@@ -34,6 +34,20 @@ func TestConfig(t *testing.T) {
 	if len(out) != 2 {
 		t.Fatal("unexpected outbound count")
 	}
+	settings := out[0].(map[string]any)["settings"].(map[string]any)
+	if settings["address"] != "127.0.0.1" || settings["port"] != float64(443) || settings["id"] != testID || settings["encryption"] != "none" || settings["flow"] != "" {
+		t.Fatal("incorrect flat VLESS settings", settings)
+	}
+	if _, exists := settings["vnext"]; exists {
+		t.Fatal("legacy VLESS settings rejected by new Xray versions")
+	}
+	exit := out[1].(map[string]any)["settings"].(map[string]any)
+	if exit["address"] != "127.0.0.1" || exit["port"] != float64(23456) || exit["user"] != "daed" || exit["pass"] != "secret" {
+		t.Fatal("incorrect flat SOCKS settings", exit)
+	}
+	if _, exists := exit["servers"]; exists {
+		t.Fatal("legacy SOCKS settings rejected by new Xray versions")
+	}
 	if got := out[0].(map[string]any)["streamSettings"].(map[string]any)["sockopt"].(map[string]any)["dialerProxy"]; got != "dae-exit" {
 		t.Fatal(got)
 	}
@@ -79,9 +93,8 @@ func TestEncryptedVisionConfig(t *testing.T) {
 				t.Fatal(err)
 			}
 			settings := n.outbound["settings"].(map[string]any)
-			user := settings["vnext"].([]any)[0].(map[string]any)["users"].([]any)[0].(map[string]any)
-			if user["encryption"] != encryption || user["flow"] != flow {
-				t.Fatal("lost encryption or flow", user)
+			if settings["encryption"] != encryption || settings["flow"] != flow {
+				t.Fatal("lost encryption or flow", settings)
 			}
 			stream := n.outbound["streamSettings"].(map[string]any)
 			extra := stream["xhttpSettings"].(map[string]any)["extra"].(map[string]json.RawMessage)
