@@ -153,7 +153,10 @@ func parseNode(link string) (*nodeConfig, error) {
 		name = address
 	}
 	return &nodeConfig{name: name, address: address, outbound: map[string]any{
-		"tag": "proxy", "protocol": "vless", "settings": map[string]any{"vnext": []any{map[string]any{"address": u.Hostname(), "port": port, "users": []any{map[string]any{"id": u.User.Username(), "encryption": encryption, "flow": flow}}}}}, "streamSettings": stream,
+		"tag": "proxy", "protocol": "vless", "settings": map[string]any{
+			"address": u.Hostname(), "port": port,
+			"id": u.User.Username(), "encryption": encryption, "flow": flow,
+		}, "streamSettings": stream,
 	}}, nil
 }
 
@@ -171,8 +174,10 @@ func (n *nodeConfig) config(port int, gateway, secret string) ([]byte, error) {
 	}
 	gp, _ := strconv.Atoi(p)
 	return json.Marshal(map[string]any{
-		"log":       map[string]any{"loglevel": "none"},
-		"inbounds":  []any{map[string]any{"listen": "127.0.0.1", "port": port, "protocol": "socks", "settings": map[string]any{"auth": "password", "accounts": []any{map[string]any{"user": "daed", "pass": secret}}, "udp": true, "ip": "127.0.0.1"}}},
-		"outbounds": []any{outbound, map[string]any{"tag": "dae-exit", "protocol": "socks", "settings": map[string]any{"servers": []any{map[string]any{"address": host, "port": gp, "users": []any{map[string]any{"user": "daed", "pass": secret}}}}}}},
+		"log":      map[string]any{"loglevel": "none"},
+		"inbounds": []any{map[string]any{"listen": "127.0.0.1", "port": port, "protocol": "socks", "settings": map[string]any{"auth": "password", "accounts": []any{map[string]any{"user": "daed", "pass": secret}}, "udp": true, "ip": "127.0.0.1"}}},
+		"outbounds": []any{outbound, map[string]any{"tag": "dae-exit", "protocol": "socks", "settings": map[string]any{
+			"address": host, "port": gp, "user": "daed", "pass": secret,
+		}}},
 	})
 }
